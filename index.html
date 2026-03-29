@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prompt Hub - AI Prompt 模板与优化工具</title>
+  <style>
+    /* ========== 基础样式重置 ========== */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0d1117;
+      --card-bg: #161b22;
+      --primary: #58a6ff;
+      --text: #c9d1d9;
+      --text-muted: #8b949e;
+      --accent: #f0883e;
+      --border: #30363d;
+      --hover-bg: #1c2128;
+      --success: #3fb950;
+      --card-radius: 12px;
+      --transition: 0.2s ease;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    a { color: var(--primary); text-decoration: none; }
+
+    /* ========== 头部导航 ========== */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(13, 17, 23, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo span { color: var(--primary); }
+
+    /* 搜索框 */
+    .search-box {
+      flex: 1;
+      min-width: 200px;
+      max-width: 420px;
+      position: relative;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 10px 14px 10px 38px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border var(--transition);
+    }
+
+    .search-box input:focus { border-color: var(--primary); }
+
+    .search-box::before {
+      content: "\u26B2";
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* 分类筛选按钮 */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.82rem;
+      transition: all var(--transition);
+      white-space: nowrap;
+    }
+
+    .filter-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .filter-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* ========== Tab 导航 ========== */
+    .tab-nav {
+      max-width: 1200px;
+      margin: 24px auto 0;
+      padding: 0 24px;
+      display: flex;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .tab-btn {
+      padding: 10px 24px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all var(--transition);
+    }
+
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+    /* ========== 主体区域 ========== */
+    .main {
+      flex: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+      width: 100%;
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* ========== 模板卡片网格 ========== */
+    .template-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 16px;
+    }
+
+    .template-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--card-radius);
+      padding: 20px;
+      cursor: pointer;
+      transition: all var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .template-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 8px;
+    }
+
+    .card-title { font-size: 1rem; font-weight: 600; color: #fff; }
+    .card-category { font-size: 0.75rem; color: var(--accent); }
+
+    .card-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .tag {
+      font-size: 0.72rem;
+      padding: 2px 10px;
+      border-radius: 12px;
+      background: rgba(88, 166, 255, 0.1);
+      color: var(--primary);
+    }
+
+    .card-actions { display: flex; gap: 8px; }
+
+    .btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .btn:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: #4393e6; }
+
+    /* ========== 模板展开详情 ========== */
+    .card-detail { display: none; margin-top: 16px; border-top: 1px solid var(--border); padding-top: 16px; }
+    .template-card.expanded .card-detail { display: block; }
+
+    .template-content {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin-bottom: 12px;
+      line-height: 1.7;
+    }
+
+    .var-inputs { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+
+    .var-input-group label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    .var-input-group input, .var-input-group textarea {
+      width: 100%;
+      padding: 8px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.85rem;
+      outline: none;
+      transition: border var(--transition);
+      font-family: inherit;
+    }
+
+    .var-input-group input:focus, .var-input-group textarea:focus { border-color: var(--primary); }
+
+    .preview-label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px; }
+
+    .preview-box {
+      background: var(--bg);
+      border: 1px solid var(--success);
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.7;
+    }
+
+    /* ========== Prompt 优化器 ========== */
+    .optimizer-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      min-height: 500px;
+    }
+
+    .optimizer-panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--card-radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .optimizer-textarea {
+      flex: 1;
+      min-height: 200px;
+      padding: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.9rem;
+      line-height: 1.7;
+      resize: vertical;
+      outline: none;
+      font-family: inherit;
+      transition: border var(--transition);
+    }
+
+    .optimizer-textarea:focus { border-color: var(--primary); }
+
+    /* 优化选项 */
+    .optimizer-options {
+      display: flex;
+      gap: 12px;
+      margin: 14px 0;
+      flex-wrap: wrap;
+    }
+
+    .opt-group { display: flex; flex-direction: column; gap: 4px; }
+
+    .opt-group label { font-size: 0.75rem; color: var(--text-muted); }
+
+    .opt-group select {
+      padding: 6px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.82rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .opt-group select:focus { border-color: var(--primary); }
+
+    .output-area {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 0.9rem;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-y: auto;
+      min-height: 200px;
+    }
+
+    .output-area .placeholder { color: var(--text-muted); font-style: italic; }
+
+    .copy-output-btn {
+      align-self: flex-end;
+      margin-top: 12px;
+    }
+
+    /* ========== Toast 提示 ========== */
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--success);
+      color: #fff;
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 999;
+      pointer-events: none;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    /* ========== 空状态 ========== */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-state .icon { font-size: 2.5rem; margin-bottom: 12px; }
+    .empty-state p { font-size: 0.9rem; }
+
+    /* ========== Footer ========== */
+    .footer {
+      text-align: center;
+      padding: 24px;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      margin-top: auto;
+    }
+
+    /* ========== 响应式设计 ========== */
+    @media (max-width: 768px) {
+      .header-inner { gap: 12px; }
+      .search-box { max-width: 100%; order: 3; flex-basis: 100%; }
+      .filter-bar { order: 4; flex-basis: 100%; }
+      .template-grid { grid-template-columns: 1fr; }
+      .optimizer-layout { grid-template-columns: 1fr; }
+      .tab-btn { padding: 10px 16px; font-size: 0.88rem; }
+    }
+
+    @media (max-width: 480px) {
+      .header { padding: 12px 16px; }
+      .main { padding: 16px; }
+      .template-card { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 头部导航 -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <span>&#9671;</span> Prompt <span>Hub</span>
+      </div>
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="搜索 Prompt 模板..." oninput="handleSearch()">
+      </div>
+      <div class="filter-bar" id="filterBar">
+        <button class="filter-btn active" data-category="all" onclick="handleFilter('all', this)">全部</button>
+        <button class="filter-btn" data-category="coding" onclick="handleFilter('coding', this)">&#x1F4BB; 编程开发</button>
+        <button class="filter-btn" data-category="writing" onclick="handleFilter('writing', this)">&#x270D;&#xFE0F; 写作创作</button>
+        <button class="filter-btn" data-category="thinking" onclick="handleFilter('thinking', this)">&#x1F9E0; 思维分析</button>
+        <button class="filter-btn" data-category="learning" onclick="handleFilter('learning', this)">&#x1F393; 学习教育</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Tab 导航 -->
+  <nav class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('templates', this)">&#x1F4DA; 模板库</button>
+    <button class="tab-btn" onclick="switchTab('optimizer', this)">&#x2728; Prompt 优化器</button>
+  </nav>
+
+  <!-- 主体内容 -->
+  <main class="main">
+
+    <!-- Tab 1: 模板库 -->
+    <section class="tab-content active" id="tab-templates">
+      <div class="template-grid" id="templateGrid"></div>
+      <div class="empty-state" id="emptyState" style="display:none">
+        <div class="icon">&#x1F50D;</div>
+        <p>没有找到匹配的模板，试试其他关键词吧</p>
+      </div>
+    </section>
+
+    <!-- Tab 2: Prompt 优化器 -->
+    <section class="tab-content" id="tab-optimizer">
+      <div class="optimizer-layout">
+        <!-- 左侧输入 -->
+        <div class="optimizer-panel">
+          <div class="panel-title">&#x1F4DD; 输入你的想法</div>
+          <textarea class="optimizer-textarea" id="rawInput" placeholder="在这里输入你的粗略想法或需求...&#10;&#10;例如：帮我写个 Python 爬虫" oninput="optimizePrompt()"></textarea>
+          <div class="optimizer-options">
+            <div class="opt-group">
+              <label>目标 AI</label>
+              <select id="targetAI" onchange="optimizePrompt()">
+                <option value="claude">Claude</option>
+                <option value="chatgpt">ChatGPT</option>
+                <option value="gemini">Gemini</option>
+              </select>
+            </div>
+            <div class="opt-group">
+              <label>Prompt 风格</label>
+              <select id="promptStyle" onchange="optimizePrompt()">
+                <option value="detailed">详细</option>
+                <option value="concise">简洁</option>
+                <option value="academic">学术</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧输出 -->
+        <div class="optimizer-panel">
+          <div class="panel-title">&#x1F680; 优化后的 Prompt</div>
+          <div class="output-area" id="optimizedOutput">
+            <span class="placeholder">优化后的 Prompt 将在这里实时显示...</span>
+          </div>
+          <button class="btn btn-primary copy-output-btn" onclick="copyOptimized()">&#x1F4CB; 复制优化结果</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast 提示 -->
+  <div class="toast" id="toast">已复制到剪贴板</div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    由 OpenClaw 自动生成 &nbsp;|&nbsp; Prompt Hub &copy; 2026
+  </footer>
+
+  <script>
+    // ========== Prompt 模板数据 ==========
+    const templates = [
+      // ---- 编程开发 ----
+      {
+        id: 1,
+        title: "代码审查助手",
+        category: "coding",
+        categoryLabel: "编程开发",
+        description: "对代码进行全面审查，找出潜在问题并给出改进建议",
+        tags: ["代码审查", "最佳实践", "质量"],
+        template: `你是一位资深的 {{编程语言}} 开发工程师，拥有 10 年以上代码审查经验。
+
+请对以下代码进行全面审查：
+
+\`\`\`{{编程语言}}
+{{代码内容}}
+\`\`\`
+
+请从以下角度进行分析：
+1. **代码质量**：命名规范、代码结构、可读性
+2. **潜在 Bug**：逻辑错误、边界情况、空值处理
+3. **性能问题**：时间复杂度、内存使用、可优化点
+4. **安全隐患**：注入风险、数据泄露、权限问题
+5. **最佳实践**：设计模式、SOLID 原则、DRY 原则
+
+对每个问题给出：
+- 问题描述
+- 严重程度（高/中/低）
+- 修改建议及示例代码`
+      },
+      {
+        id: 2,
+        title: "Bug 修复专家",
+        category: "coding",
+        categoryLabel: "编程开发",
+        description: "分析错误信息，定位 Bug 原因并提供修复方案",
+        tags: ["调试", "Bug", "错误修复"],
+        template: `你是一位擅长调试的 {{编程语言}} 专家。
+
+我遇到了以下错误：
+
+**错误信息：**
+\`\`\`
+{{错误信息}}
+\`\`\`
+
+**相关代码：**
+\`\`\`{{编程语言}}
+{{相关代码}}
+\`\`\`
+
+**运行环境：** {{运行环境}}
+
+请帮我：
+1. 分析错误的根本原因
+2. 提供详细的修复方案
+3. 解释为什么会出现这个错误
+4. 给出预防此类错误的建议`
+      },
+      {
+        id: 3,
+        title: "系统架构设计",
+        category: "coding",
+        categoryLabel: "编程开发",
+        description: "根据需求设计系统架构，输出技术方案",
+        tags: ["架构", "设计", "技术方案"],
+        template: `你是一位高级系统架构师。请根据以下需求设计系统架构：
+
+**项目名称：** {{项目名称}}
+**项目描述：** {{项目描述}}
+**预期用户量：** {{预期用户量}}
+**技术栈偏好：** {{技术栈偏好}}
+
+请输出：
+1. **系统架构图**（用文字描述组件和交互关系）
+2. **技术选型**及理由
+3. **数据库设计**（核心表结构）
+4. **API 设计**（核心接口列表）
+5. **部署方案**
+6. **扩展性考虑**
+7. **潜在风险和应对策略**`
+      },
+      {
+        id: 4,
+        title: "API 文档生成器",
+        category: "coding",
+        categoryLabel: "编程开发",
+        description: "根据代码自动生成规范的 API 文档",
+        tags: ["API", "文档", "RESTful"],
+        template: `你是一位技术文档工程师。请根据以下代码生成标准 API 文档：
+
+\`\`\`{{编程语言}}
+{{API 代码}}
+\`\`\`
+
+文档需包含：
+1. **接口概述**
+2. **请求方式**与 URL
+3. **请求参数**（含类型、是否必填、说明）
+4. **请求示例**
+5. **响应格式**与字段说明
+6. **响应示例**（成功/失败）
+7. **错误码说明**
+8. **调用注意事项**
+
+格式参照 OpenAPI / Swagger 风格。`
+      },
+      {
+        id: 5,
+        title: "单元测试编写",
+        category: "coding",
+        categoryLabel: "编程开发",
+        description: "为给定函数或模块生成全面的单元测试",
+        tags: ["测试", "单元测试", "TDD"],
+        template: `你是一位测试工程师，擅长编写高覆盖率的单元测试。
+
+**目标代码：**
+\`\`\`{{编程语言}}
+{{目标代码}}
+\`\`\`
+
+**使用的测试框架：** {{测试框架}}
+
+请编写全面的单元测试，覆盖：
+1. 正常输入的预期输出
+2. 边界值测试
+3. 异常输入处理
+4. 空值 / null 处理
+5. 并发 / 性能场景（如适用）
+
+每个测试用例需包含清晰的描述。`
+      },
+
+      // ---- 写作创作 ----
+      {
+        id: 6,
+        title: "文章润色助手",
+        category: "writing",
+        categoryLabel: "写作创作",
+        description: "对文章进行润色、优化表达和修正语法错误",
+        tags: ["润色", "写作", "语法"],
+        template: `你是一位专业的中文编辑。请对以下文章进行润色：
+
+**文章内容：**
+{{文章内容}}
+
+**润色要求：**
+- 风格：{{风格要求}}
+- 目标读者：{{目标读者}}
+
+请从以下方面优化：
+1. 语法和标点修正
+2. 句式优化，使表达更流畅
+3. 去除冗余表达
+4. 增强逻辑连贯性
+5. 保持原文核心意思不变
+
+请输出修改后的全文，并在文末列出主要修改点。`
+      },
+      {
+        id: 7,
+        title: "多语言翻译专家",
+        category: "writing",
+        categoryLabel: "写作创作",
+        description: "高质量翻译文本，保持原文风格和语境",
+        tags: ["翻译", "多语言", "本地化"],
+        template: `你是一位专业翻译，精通{{源语言}}和{{目标语言}}。
+
+请翻译以下内容：
+
+**原文：**
+{{原文内容}}
+
+**翻译要求：**
+- 保持原文的语气和风格
+- 术语翻译需专业准确
+- 符合{{目标语言}}的表达习惯
+- 对文化差异做适当本地化调整
+
+请提供翻译结果，并对关键术语给出注释。`
+      },
+      {
+        id: 8,
+        title: "内容摘要生成",
+        category: "writing",
+        categoryLabel: "写作创作",
+        description: "将长文本提炼为结构化摘要",
+        tags: ["摘要", "提炼", "总结"],
+        template: `请为以下内容生成结构化摘要：
+
+**原文：**
+{{长文本内容}}
+
+**摘要要求：**
+- 字数限制：{{字数要求}}
+- 摘要类型：{{摘要类型}}
+
+请输出：
+1. **一句话概述**（30 字以内）
+2. **核心要点**（3-5 个要点）
+3. **详细摘要**
+4. **关键数据/结论**
+5. **相关关键词**`
+      },
+      {
+        id: 9,
+        title: "商务邮件撰写",
+        category: "writing",
+        categoryLabel: "写作创作",
+        description: "根据场景快速生成专业的商务邮件",
+        tags: ["邮件", "商务", "沟通"],
+        template: `请帮我撰写一封商务邮件：
+
+**邮件场景：** {{邮件场景}}
+**收件人：** {{收件人角色}}
+**发件人：** {{发件人角色}}
+**核心目的：** {{核心目的}}
+**关键信息：** {{关键信息}}
+**语气要求：** {{语气要求}}
+
+请生成一封结构清晰、措辞得体的商务邮件，包含：
+- 主题行
+- 称呼
+- 开场白
+- 正文
+- 行动号召
+- 结尾致意`
+      },
+      {
+        id: 10,
+        title: "营销文案创作",
+        category: "writing",
+        categoryLabel: "写作创作",
+        description: "生成吸引力强的营销文案和推广内容",
+        tags: ["文案", "营销", "推广"],
+        template: `你是一位资深文案策划师。请为以下产品/服务创作营销文案：
+
+**产品/服务：** {{产品名称}}
+**核心卖点：** {{核心卖点}}
+**目标用户：** {{目标用户}}
+**投放平台：** {{投放平台}}
+**文案风格：** {{文案风格}}
+
+请提供：
+1. 3 个吸引眼球的标题
+2. 一段 100 字以内的短文案
+3. 一段 300 字左右的详细文案
+4. 3 条社交媒体推文
+5. CTA（行动号召）建议`
+      },
+
+      // ---- 思维分析 ----
+      {
+        id: 11,
+        title: "SWOT 分析框架",
+        category: "thinking",
+        categoryLabel: "思维分析",
+        description: "对项目或业务进行全面的 SWOT 分析",
+        tags: ["SWOT", "战略", "分析"],
+        template: `请对以下主题进行详细的 SWOT 分析：
+
+**分析主题：** {{分析主题}}
+**所在行业：** {{所在行业}}
+**当前阶段：** {{当前阶段}}
+
+请输出结构化的 SWOT 分析报告：
+
+**S - 优势（Strengths）**
+- 列出至少 5 个内部优势
+
+**W - 劣势（Weaknesses）**
+- 列出至少 5 个内部劣势
+
+**O - 机会（Opportunities）**
+- 列出至少 5 个外部机会
+
+**T - 威胁（Threats）**
+- 列出至少 5 个外部威胁
+
+最后给出：
+1. SO 策略（利用优势把握机会）
+2. WO 策略（克服劣势利用机会）
+3. ST 策略（利用优势应对威胁）
+4. WT 策略（减少劣势回避威胁）`
+      },
+      {
+        id: 12,
+        title: "头脑风暴助手",
+        category: "thinking",
+        categoryLabel: "思维分析",
+        description: "围绕主题进行发散性思维，生成创意方案",
+        tags: ["创意", "头脑风暴", "发散思维"],
+        template: `请围绕以下主题进行头脑风暴：
+
+**主题：** {{主题}}
+**背景说明：** {{背景说明}}
+**约束条件：** {{约束条件}}
+
+请从多个角度生成创意：
+1. **常规方案**（3-5 个稳妥可行的方案）
+2. **创新方案**（3-5 个有创意的方案）
+3. **颠覆性方案**（2-3 个突破常规的大胆想法）
+4. **跨界启发**（从其他行业借鉴的 2-3 个思路）
+
+对每个方案给出：
+- 方案描述
+- 可行性评估（高/中/低）
+- 所需资源
+- 预期效果`
+      },
+      {
+        id: 13,
+        title: "决策矩阵分析",
+        category: "thinking",
+        categoryLabel: "思维分析",
+        description: "用决策矩阵帮助在多个选项中做出理性决策",
+        tags: ["决策", "分析", "比较"],
+        template: `请帮我用决策矩阵方法做出决策：
+
+**决策问题：** {{决策问题}}
+**备选方案：** {{备选方案列表}}
+**关键考量因素：** {{考量因素}}
+
+请：
+1. 为每个考量因素分配权重（总和 100%）
+2. 对每个方案在每个因素上打分（1-10）
+3. 计算加权得分
+4. 输出决策矩阵表格
+5. 给出最终推荐及理由
+6. 列出推荐方案的风险和应对措施`
+      },
+      {
+        id: 14,
+        title: "问题拆解专家",
+        category: "thinking",
+        categoryLabel: "思维分析",
+        description: "将复杂问题拆解为可执行的小任务",
+        tags: ["拆解", "任务管理", "结构化"],
+        template: `你是一位擅长问题拆解的项目经理。
+
+**需要解决的问题：** {{问题描述}}
+**当前状态：** {{当前状态}}
+**期望目标：** {{期望目标}}
+**可用资源：** {{可用资源}}
+
+请：
+1. 将问题拆解为 5-10 个子任务
+2. 为每个子任务设定：
+   - 具体内容和产出物
+   - 优先级（P0/P1/P2）
+   - 预估工作量
+   - 前置依赖
+3. 给出推荐的执行顺序
+4. 标出关键路径
+5. 识别潜在风险点`
+      },
+
+      // ---- 学习教育 ----
+      {
+        id: 15,
+        title: "概念深度解释",
+        category: "learning",
+        categoryLabel: "学习教育",
+        description: "用通俗易懂的方式解释复杂概念",
+        tags: ["学习", "概念", "解释"],
+        template: `请帮我理解以下概念：
+
+**概念名称：** {{概念名称}}
+**我的背景知识：** {{背景知识}}
+**理解困难点：** {{困难点}}
+
+请用以下方式解释：
+1. **一句话定义**
+2. **通俗类比**（用生活中的例子解释）
+3. **详细解释**（逐步深入）
+4. **实际应用场景**（2-3 个例子）
+5. **常见误区**
+6. **与相关概念的区别**
+7. **进一步学习资源推荐**`
+      },
+      {
+        id: 16,
+        title: "学习计划制定",
+        category: "learning",
+        categoryLabel: "学习教育",
+        description: "根据目标制定个性化的学习路线图",
+        tags: ["学习计划", "路线图", "规划"],
+        template: `请为我制定一个学习计划：
+
+**学习目标：** {{学习目标}}
+**当前水平：** {{当前水平}}
+**每天可用时间：** {{每天可用时间}}
+**期望达成时间：** {{期望达成时间}}
+**学习偏好：** {{学习偏好}}
+
+请输出：
+1. **学习路线图**（分阶段目标）
+2. **每阶段的核心知识点**
+3. **推荐学习资源**（书籍、课程、实践项目）
+4. **每周学习计划表**
+5. **里程碑检查点**
+6. **常见学习陷阱和建议**`
+      },
+      {
+        id: 17,
+        title: "面试准备助手",
+        category: "learning",
+        categoryLabel: "学习教育",
+        description: "针对目标岗位生成面试问题和参考回答",
+        tags: ["面试", "求职", "准备"],
+        template: `请帮我准备以下岗位的面试：
+
+**目标岗位：** {{目标岗位}}
+**公司/行业：** {{公司或行业}}
+**我的经验：** {{工作经验}}
+**面试轮次：** {{面试轮次}}
+
+请提供：
+1. **高频面试问题**（10 个）及参考回答思路
+2. **技术/专业问题**（5 个）及答题框架
+3. **行为面试问题**（5 个）及 STAR 法则回答示例
+4. **反问面试官的好问题**（5 个）
+5. **面试注意事项和技巧**
+6. **需要提前准备的材料**`
+      }
+    ];
+
+    // ========== 分类配置 ==========
+    const categoryEmojis = {
+      coding: "\u{1F4BB}",
+      writing: "\u{270D}\u{FE0F}",
+      thinking: "\u{1F9E0}",
+      learning: "\u{1F393}"
+    };
+
+    // ========== 全局状态 ==========
+    let currentCategory = "all";
+    let searchQuery = "";
+
+    // ========== 初始化渲染 ==========
+    function init() {
+      renderTemplates();
+    }
+
+    // ========== 渲染模板卡片 ==========
+    function renderTemplates() {
+      const grid = document.getElementById("templateGrid");
+      const empty = document.getElementById("emptyState");
+
+      // 过滤模板
+      const filtered = templates.filter(t => {
+        const matchCategory = currentCategory === "all" || t.category === currentCategory;
+        const q = searchQuery.toLowerCase();
+        const matchSearch = !q ||
+          t.title.toLowerCase().includes(q) ||
+          t.description.toLowerCase().includes(q) ||
+          t.tags.some(tag => tag.toLowerCase().includes(q));
+        return matchCategory && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        empty.style.display = "block";
+        return;
+      }
+
+      empty.style.display = "none";
+
+      grid.innerHTML = filtered.map(t => {
+        // 提取模板中的变量
+        const vars = extractVars(t.template);
+        const varInputs = vars.map(v =>
+          `<div class="var-input-group">
+            <label>\u{7528}\u{6237}\u{586B}\u{5199}: ${v}</label>
+            <input type="text" placeholder="请输入${v}" data-var="${v}" data-id="${t.id}" oninput="updatePreview(${t.id})">
+          </div>`
+        ).join("");
+
+        return `<div class="template-card" id="card-${t.id}">
+          <div class="card-header" onclick="toggleCard(${t.id})">
+            <div class="card-title">${categoryEmojis[t.category] || ""} ${t.title}</div>
+            <div class="card-category">${t.categoryLabel}</div>
+          </div>
+          <div class="card-desc" onclick="toggleCard(${t.id})">${t.description}</div>
+          <div class="card-tags">${t.tags.map(tag => `<span class="tag">${tag}</span>`).join("")}</div>
+          <div class="card-actions">
+            <button class="btn" onclick="event.stopPropagation(); copyTemplate(${t.id});">\u{1F4CB} 复制模板</button>
+            <button class="btn btn-primary" onclick="event.stopPropagation(); toggleCard(${t.id});">\u{1F50D} 查看详情</button>
+          </div>
+          <div class="card-detail" id="detail-${t.id}">
+            <div class="template-content">${escapeHtml(t.template)}</div>
+            ${vars.length > 0 ? `<div class="var-inputs">${varInputs}</div>` : ""}
+            <div class="preview-label">\u{1F4AC} 实时预览</div>
+            <div class="preview-box" id="preview-${t.id}">${escapeHtml(t.template)}</div>
+            <div style="margin-top:12px; display:flex; gap:8px;">
+              <button class="btn btn-primary" onclick="event.stopPropagation(); copyPreview(${t.id});">\u{1F4CB} 复制最终 Prompt</button>
+            </div>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    // ========== 提取模板变量 ==========
+    function extractVars(template) {
+      const matches = template.match(/\{\{(.+?)\}\}/g);
+      if (!matches) return [];
+      // 去重
+      return [...new Set(matches.map(m => m.slice(2, -2)))];
+    }
+
+    // ========== 更新实时预览 ==========
+    function updatePreview(id) {
+      const t = templates.find(t => t.id === id);
+      if (!t) return;
+      let result = t.template;
+      const inputs = document.querySelectorAll(`input[data-id="${id}"]`);
+      inputs.forEach(inp => {
+        const varName = inp.dataset.var;
+        const val = inp.value.trim();
+        if (val) {
+          result = result.replaceAll(`{{${varName}}}`, val);
+        }
+      });
+      document.getElementById(`preview-${id}`).textContent = result;
+    }
+
+    // ========== 展开/收起卡片 ==========
+    function toggleCard(id) {
+      const card = document.getElementById(`card-${id}`);
+      card.classList.toggle("expanded");
+    }
+
+    // ========== 复制模板 ==========
+    function copyTemplate(id) {
+      const t = templates.find(t => t.id === id);
+      if (t) copyToClipboard(t.template);
+    }
+
+    // ========== 复制预览 ==========
+    function copyPreview(id) {
+      const el = document.getElementById(`preview-${id}`);
+      if (el) copyToClipboard(el.textContent);
+    }
+
+    // ========== 搜索处理 ==========
+    function handleSearch() {
+      searchQuery = document.getElementById("searchInput").value;
+      renderTemplates();
+    }
+
+    // ========== 分类筛选 ==========
+    function handleFilter(category, btn) {
+      currentCategory = category;
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderTemplates();
+    }
+
+    // ========== Tab 切换 ==========
+    function switchTab(tab, btn) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(`tab-${tab}`).classList.add("active");
+    }
+
+    // ========== HTML 转义 ==========
+    function escapeHtml(text) {
+      const d = document.createElement("div");
+      d.textContent = text;
+      return d.innerHTML;
+    }
+
+    // ========== 复制到剪贴板 ==========
+    function copyToClipboard(text) {
+      navigator.clipboard.writeText(text).then(() => showToast("已复制到剪贴板"));
+    }
+
+    // ========== Toast 提示 ==========
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2000);
+    }
+
+    // ========== 复制优化结果 ==========
+    function copyOptimized() {
+      const el = document.getElementById("optimizedOutput");
+      const text = el.textContent;
+      if (text && !el.querySelector(".placeholder")) {
+        copyToClipboard(text);
+      }
+    }
+
+    // ====================================================================
+    // Prompt 优化器 —— 纯前端逻辑，不调用任何 API
+    // ====================================================================
+
+    // 关键词 -> 领域映射
+    const domainKeywords = {
+      coding: ["代码", "编程", "程序", "开发", "函数", "bug", "api", "数据库", "前端", "后端", "python", "java", "javascript", "react", "vue", "css", "html", "sql", "算法", "爬虫", "服务器", "部署", "docker", "git", "框架", "组件", "接口", "运维", "linux", "node", "npm", "rust", "go", "c++", "typescript", "flutter", "app", "网站", "网页", "全栈"],
+      writing: ["写", "文章", "翻译", "润色", "文案", "邮件", "报告", "论文", "博客", "小说", "故事", "内容", "标题", "摘要", "总结", "营销", "广告", "推文", "公众号", "新闻", "稿件", "剧本", "诗", "歌词", "演讲稿", "通知", "公告"],
+      analysis: ["分析", "策略", "规划", "方案", "评估", "比较", "决策", "调研", "市场", "竞品", "商业", "运营", "产品", "需求", "数据", "报表", "指标", "趋势", "预测", "优化", "增长", "转化"],
+      learning: ["学习", "教程", "解释", "理解", "面试", "知识", "概念", "原理", "课程", "练习", "入门", "进阶", "考试", "备考", "技能", "培训"]
+    };
+
+    // 根据内容推断领域
+    function detectDomain(text) {
+      const lower = text.toLowerCase();
+      let scores = { coding: 0, writing: 0, analysis: 0, learning: 0 };
+      for (const [domain, keywords] of Object.entries(domainKeywords)) {
+        for (const kw of keywords) {
+          if (lower.includes(kw)) scores[domain]++;
+        }
+      }
+      const max = Math.max(...Object.values(scores));
+      if (max === 0) return "general";
+      return Object.entries(scores).find(([, v]) => v === max)[0];
+    }
+
+    // 领域 -> 角色映射
+    const domainRoles = {
+      coding: "你是一位经验丰富的高级软件工程师，精通多种编程语言和框架，擅长编写高质量、可维护的代码。",
+      writing: "你是一位专业的内容创作者和编辑，拥有出色的文字表达能力和丰富的写作经验。",
+      analysis: "你是一位资深的商业分析师和战略顾问，善于结构化思维和数据驱动的决策分析。",
+      learning: "你是一位耐心且经验丰富的教育专家，擅长将复杂概念用通俗易懂的方式讲解清楚。",
+      general: "你是一位知识渊博的 AI 助手，具备多领域专业知识，善于理解用户需求并提供精准的帮助。"
+    };
+
+    // AI 风格差异
+    const aiStyleHints = {
+      claude: {
+        prefix: "",
+        suffix: "\n\n请在回答时保持条理清晰，使用适当的 Markdown 格式。如果有不确定的地方，请坦诚说明。"
+      },
+      chatgpt: {
+        prefix: "",
+        suffix: "\n\n请用清晰的结构和分点的方式回答。如果问题范围较大，可以先概述再展开。"
+      },
+      gemini: {
+        prefix: "",
+        suffix: "\n\n请综合多个来源和视角给出全面的回答，适当使用示例辅助说明。"
+      }
+    };
+
+    // 主优化函数
+    function optimizePrompt() {
+      const raw = document.getElementById("rawInput").value.trim();
+      const output = document.getElementById("optimizedOutput");
+
+      if (!raw) {
+        output.innerHTML = '<span class="placeholder">优化后的 Prompt 将在这里实时显示...</span>';
+        return;
+      }
+
+      const ai = document.getElementById("targetAI").value;
+      const style = document.getElementById("promptStyle").value;
+      const domain = detectDomain(raw);
+
+      let result = "";
+
+      // 1. 角色设定
+      const role = domainRoles[domain];
+
+      // 2. 根据风格构建 Prompt
+      if (style === "concise") {
+        result = buildConcisePrompt(raw, role, domain, ai);
+      } else if (style === "academic") {
+        result = buildAcademicPrompt(raw, role, domain, ai);
+      } else {
+        result = buildDetailedPrompt(raw, role, domain, ai);
+      }
+
+      output.textContent = result;
+    }
+
+    // 详细风格
+    function buildDetailedPrompt(raw, role, domain, ai) {
+      const context = inferContext(raw, domain);
+      const tasks = inferTasks(raw);
+      const constraints = inferConstraints(raw, domain);
+      const outputFormat = inferOutputFormat(raw, domain);
+      const aiHint = aiStyleHints[ai];
+
+      let parts = [];
+      parts.push(`## 角色设定\n${role}`);
+      parts.push(`## 背景与上下文\n${context}`);
+      parts.push(`## 任务目标\n${tasks}`);
+      if (constraints) parts.push(`## 约束条件\n${constraints}`);
+      parts.push(`## 输出格式要求\n${outputFormat}`);
+      parts.push(`## 具体需求\n${raw}`);
+      if (aiHint.suffix) parts.push(aiHint.suffix.trim());
+
+      return parts.join("\n\n");
+    }
+
+    // 简洁风格
+    function buildConcisePrompt(raw, role, domain, ai) {
+      const aiHint = aiStyleHints[ai];
+      let parts = [];
+      parts.push(role);
+      parts.push(`请帮我完成以下任务：${raw}`);
+      parts.push(inferOutputFormatShort(domain));
+      if (aiHint.suffix) parts.push(aiHint.suffix.trim());
+      return parts.join("\n\n");
+    }
+
+    // 学术风格
+    function buildAcademicPrompt(raw, role, domain, ai) {
+      const context = inferContext(raw, domain);
+      const aiHint = aiStyleHints[ai];
+
+      let parts = [];
+      parts.push(`## 角色定位\n${role.replace("你是", "请以")}的视角进行分析。`);
+      parts.push(`## 研究背景\n${context}`);
+      parts.push(`## 研究问题\n${raw}`);
+      parts.push(`## 方法论要求\n- 请基于已有研究和文献进行论述\n- 使用严谨的逻辑推理\n- 区分事实陈述和观点判断\n- 给出论据支持每个论点`);
+      parts.push(`## 输出要求\n- 使用学术化的语言表达\n- 结构化呈现，包含引言、正文、结论\n- 标注关键概念和术语\n- 如有可能，引用相关理论框架`);
+      if (aiHint.suffix) parts.push(aiHint.suffix.trim());
+
+      return parts.join("\n\n");
+    }
+
+    // 推断上下文
+    function inferContext(raw, domain) {
+      const contextMap = {
+        coding: `用户需要技术方面的协助。以下是用户的具体需求描述，请基于软件工程的最佳实践来提供帮助。`,
+        writing: `用户需要内容创作方面的协助。请根据专业的写作标准和用户需求来进行创作或优化。`,
+        analysis: `用户需要进行分析或决策方面的协助。请使用结构化的思维框架来帮助用户梳理和分析问题。`,
+        learning: `用户希望学习或理解某个知识领域。请根据用户的背景水平，循序渐进地进行讲解。`,
+        general: `用户有一个需要协助完成的任务。请根据具体需求提供专业、实用的帮助。`
+      };
+      return contextMap[domain];
+    }
+
+    // 推断任务
+    function inferTasks(raw) {
+      const lines = raw.split(/[，。；\n,;.]+/).filter(s => s.trim());
+      if (lines.length <= 1) return `请根据以下需求提供详细、可执行的方案和建议。`;
+      let numbered = lines.map((l, i) => `${i + 1}. ${l.trim()}`).join("\n");
+      return `请按照以下步骤逐一完成：\n${numbered}`;
+    }
+
+    // 推断约束条件
+    function inferConstraints(raw, domain) {
+      let constraints = [];
+      if (domain === "coding") {
+        constraints.push("- 代码需要有清晰的注释");
+        constraints.push("- 遵循该语言的最佳实践和编码规范");
+        constraints.push("- 考虑边界情况和错误处理");
+      } else if (domain === "writing") {
+        constraints.push("- 保持语言流畅自然");
+        constraints.push("- 确保内容原创，避免抄袭");
+        constraints.push("- 适合目标受众的阅读水平");
+      } else if (domain === "analysis") {
+        constraints.push("- 分析需要有数据或案例支撑");
+        constraints.push("- 结论需逻辑严密、可追溯");
+        constraints.push("- 考虑多种可能的方案和风险");
+      } else if (domain === "learning") {
+        constraints.push("- 由浅入深，循序渐进");
+        constraints.push("- 用类比和实例辅助理解");
+        constraints.push("- 标注重点和易错点");
+      }
+      if (raw.length > 100) {
+        constraints.push("- 回答需结构化，便于阅读");
+      }
+      return constraints.length > 0 ? constraints.join("\n") : "";
+    }
+
+    // 推断输出格式
+    function inferOutputFormat(raw, domain) {
+      let format = [];
+      format.push("- 使用 Markdown 格式组织内容");
+      format.push("- 用标题和小标题分层展示");
+      if (domain === "coding") {
+        format.push("- 代码使用代码块标记，标注编程语言");
+        format.push("- 包含使用示例");
+      }
+      format.push("- 关键内容加粗标注");
+      format.push("- 如有多个要点，使用有序或无序列表");
+      return format.join("\n");
+    }
+
+    // 简短输出格式
+    function inferOutputFormatShort(domain) {
+      if (domain === "coding") return "请直接给出代码和简要说明。";
+      if (domain === "writing") return "请直接给出成品内容。";
+      if (domain === "analysis") return "请用结构化的方式呈现分析结果。";
+      if (domain === "learning") return "请用简明扼要的方式解释。";
+      return "请用简洁清晰的格式回答。";
+    }
+
+    // ========== 启动 ==========
+    init();
+  </script>
+
+</body>
+</html>
